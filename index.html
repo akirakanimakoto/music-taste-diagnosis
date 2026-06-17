@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎵 好みの音楽診断</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:      #07070f;
+      --glass:   rgba(255,255,255,0.04);
+      --border:  rgba(255,255,255,0.09);
+      --text:    rgba(255,255,255,0.88);
+      --muted:   rgba(255,255,255,0.45);
+      --accent:  #9b8fff;
+      --accent2: #00d4ff;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 36px 16px 72px;
+      overflow-x: hidden;
+    }
+
+    /* ── Ambient orbs ── */
+    .ambient {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(110px); opacity: 0.13;
+      animation: drift ease-in-out infinite alternate;
+    }
+    .o1{ width:560px;height:560px;background:#9b8fff;top:-180px;left:-160px;animation-duration:20s; }
+    .o2{ width:420px;height:420px;background:#00d4ff;top:35%;right:-140px;animation-duration:26s;animation-delay:-10s; }
+    .o3{ width:320px;height:320px;background:#ff4ea3;bottom:5%;left:8%;animation-duration:18s;animation-delay:-5s; }
+    .o4{ width:220px;height:220px;background:#ffd700;bottom:22%;right:5%;animation-duration:23s;animation-delay:-14s; }
+    @keyframes drift {
+      0%   { transform: translate(0,0) scale(1); }
+      100% { transform: translate(30px,40px) scale(1.06); }
+    }
+
+    .wrap { max-width: 640px; width: 100%; position: relative; z-index: 1; }
+
+    /* ── Glass card ── */
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    /* ────────────────── START ────────────────── */
+    .s-card { padding: 56px 40px; text-align: center; }
+
+    .s-icon {
+      font-size: 68px; display: block; margin-bottom: 26px;
+      animation: throb 2.6s ease-in-out infinite;
+    }
+    @keyframes throb {
+      0%,100%{ transform: scale(1);   filter: drop-shadow(0 0 0px #9b8fff); }
+      50%    { transform: scale(1.08); filter: drop-shadow(0 0 24px #9b8fff); }
+    }
+
+    .s-title {
+      font-size: 34px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent) 55%, var(--accent2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .s-sub {
+      font-size: 15px; color: var(--muted); line-height: 1.75; margin-bottom: 36px;
+    }
+
+    .chips {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 42px;
+    }
+    .chip {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 50px; padding: 7px 18px;
+      font-size: 13px; color: rgba(255,255,255,0.65);
+    }
+
+    .btn-start {
+      display: block; width: 100%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 50px;
+      padding: 18px; font-size: 17px; font-weight: 700;
+      color: #07070f; cursor: pointer; font-family: inherit;
+      letter-spacing: .3px;
+      box-shadow: 0 0 36px rgba(155,143,255,.55);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-start:hover  { transform: translateY(-3px); box-shadow: 0 0 54px rgba(155,143,255,.75); }
+    .btn-start:active { transform: translateY(0); }
+
+    /* ────────────────── PROGRESS ────────────────── */
+    .prog-wrap { margin-bottom: 22px; }
+    .prog-meta {
+      display: flex; justify-content: space-between;
+      font-size: 12px; letter-spacing: .5px;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .prog-meta span:last-child { color: var(--accent); font-weight: 700; }
+    .prog-track {
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px; height: 4px; overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%; border-radius: 6px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .55s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 0 10px rgba(155,143,255,.9);
+    }
+
+    /* ────────────────── QUESTION ────────────────── */
+    .q-card { padding: 42px 38px; }
+
+    .q-num {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 2.5px; text-transform: uppercase;
+      color: rgba(155,143,255,.75); margin-bottom: 14px;
+    }
+    .q-text {
+      font-size: 20px; font-weight: 700; line-height: 1.55;
+      color: rgba(255,255,255,.92); margin-bottom: 32px;
+    }
+
+    .opts { display: grid; gap: 10px; }
+
+    .opt {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 17px 20px;
+      display: flex; align-items: center; gap: 14px;
+      cursor: pointer; font-family: inherit;
+      font-size: 14.5px; color: rgba(255,255,255,.72);
+      text-align: left; line-height: 1.45;
+      transition: background .18s, border-color .18s, color .18s, transform .15s, box-shadow .18s;
+    }
+    .opt:hover {
+      background: rgba(155,143,255,.11);
+      border-color: rgba(155,143,255,.55);
+      color: rgba(255,255,255,1);
+      transform: translateX(6px);
+      box-shadow: 0 0 22px rgba(155,143,255,.18), inset 0 0 0 1px rgba(155,143,255,.2);
+    }
+    .opt:active { transform: translateX(3px) scale(.99); }
+    .opt-ic { font-size: 22px; min-width: 30px; }
+
+    /* ────────────────── RESULT ────────────────── */
+    .r-eyebrow {
+      text-align: center; margin-bottom: 22px;
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .r-card { overflow: hidden; }
+
+    .r-head {
+      padding: 50px 36px 44px; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    /* subtle vignette at bottom */
+    .r-head::after {
+      content: ''; position: absolute;
+      bottom: 0; left: 0; right: 0; height: 70px;
+      background: linear-gradient(transparent, rgba(5,5,18,.55));
+    }
+
+    /* animated equalizer */
+    .eq {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 5px; height: 36px; margin-bottom: 22px; position: relative; z-index: 1;
+    }
+    .eq-bar {
+      width: 5px; background: rgba(255,255,255,.75); border-radius: 3px;
+      transform-origin: bottom;
+      animation: eq-bounce 1s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(1){ height:10px; animation-delay:0s; }
+    .eq-bar:nth-child(2){ height:20px; animation-delay:.09s; }
+    .eq-bar:nth-child(3){ height:30px; animation-delay:.18s; }
+    .eq-bar:nth-child(4){ height:36px; animation-delay:.27s; }
+    .eq-bar:nth-child(5){ height:24px; animation-delay:.36s; }
+    .eq-bar:nth-child(6){ height:32px; animation-delay:.27s; }
+    .eq-bar:nth-child(7){ height:18px; animation-delay:.18s; }
+    .eq-bar:nth-child(8){ height:26px; animation-delay:.09s; }
+    .eq-bar:nth-child(9){ height:12px; animation-delay:0s; }
+    @keyframes eq-bounce {
+      0%,100%{ transform: scaleY(.45); opacity:.65; }
+      50%    { transform: scaleY(1.1);  opacity:1; }
+    }
+
+    .r-name {
+      font-size: 28px; font-weight: 700;
+      color: #fff; position: relative; z-index: 1;
+      margin-bottom: 7px;
+      text-shadow: 0 2px 24px rgba(0,0,0,.35);
+    }
+    .r-sub {
+      font-size: 14px; color: rgba(255,255,255,.8);
+      position: relative; z-index: 1; letter-spacing: .3px;
+    }
+
+    .r-body { padding: 38px; }
+
+    .sec-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 2.5px;
+      text-transform: uppercase; color: rgba(155,143,255,.8); margin-bottom: 12px;
+    }
+    .r-desc {
+      font-size: 15px; line-height: 1.9; color: rgba(255,255,255,.68); margin-bottom: 26px;
+    }
+
+    .artist-list {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px;
+    }
+    .artist-tag {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 50px; padding: 5px 14px;
+      font-size: 13px; color: rgba(255,255,255,.72);
+    }
+
+    .step-box {
+      background: rgba(155,143,255,.09);
+      border: 1px solid rgba(155,143,255,.22);
+      border-radius: 18px; padding: 24px;
+    }
+    .step-box p {
+      font-size: 15px; line-height: 1.85; color: rgba(255,255,255,.7);
+      margin-bottom: 16px;
+    }
+    .first-track {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #07070f; border-radius: 50px;
+      padding: 9px 20px; font-size: 13.5px; font-weight: 700;
+    }
+    .first-track::before { content: '▶'; font-size: 11px; }
+
+    .btn-retry {
+      width: 100%; margin-top: 6px; padding: 16px; border-radius: 50px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: rgba(255,255,255,.65);
+      font-size: 16px; font-weight: 700;
+      cursor: pointer; font-family: inherit; letter-spacing: .3px;
+      transition: background .2s, color .2s, border-color .2s, transform .15s;
+    }
+    .btn-retry:hover {
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.28);
+      color: #fff; transform: translateY(-2px);
+    }
+
+    /* ── Animations ── */
+    .fade-up { animation: fadeUp .45s cubic-bezier(.4,0,.2,1) both; }
+    @keyframes fadeUp {
+      from{ opacity:0; transform:translateY(26px); }
+      to  { opacity:1; transform:translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* ── Sparks ── */
+    .sparks { position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden; }
+    .sp {
+      position: absolute; border-radius: 50%;
+      animation: sp-fall linear forwards;
+    }
+    @keyframes sp-fall {
+      0%  { transform: translateY(-10px) rotate(0deg)   scale(1); opacity:1; }
+      100%{ transform: translateY(110vh) rotate(900deg) scale(0); opacity:0; }
+    }
+
+    @media(max-width:600px){
+      .s-card,
+      .q-card,
+      .r-body    { padding: 28px 20px; }
+      .r-head    { padding: 38px 20px 34px; }
+      .s-title   { font-size: 26px; }
+      .q-text    { font-size: 17px; }
+      .r-name    { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- ── START ── -->
+  <div id="start" class="card s-card fade-up">
+    <span class="s-icon">🎧</span>
+    <h1 class="s-title">好みの音楽診断</h1>
+    <p class="s-sub">6つの質問に答えるだけで、<br>あなたの魂に響く音楽ジャンルが見つかる。</p>
+    <div class="chips">
+      <span class="chip">⏱ 約2分</span>
+      <span class="chip">📱 スマホ対応</span>
+      <span class="chip">🎸 全6ジャンル</span>
+    </div>
+    <button class="btn-start" onclick="startQuiz()">▶&nbsp; 診断をはじめる</button>
+  </div>
+
+  <!-- ── QUIZ ── -->
+  <div id="quiz" class="hidden">
+    <div class="prog-wrap">
+      <div class="prog-meta">
+        <span id="pLabel">Q 1 / 6</span>
+        <span id="pPct">17%</span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="pBar" style="width:17%"></div>
+      </div>
+    </div>
+    <div class="card q-card fade-up" id="qCard"></div>
+  </div>
+
+  <!-- ── RESULT ── -->
+  <div id="result" class="hidden">
+    <p class="r-eyebrow">— Your Music Type —</p>
+    <div class="card r-card" id="rCard"></div>
+    <br>
+    <button class="btn-retry" onclick="retryQuiz()">↺ &nbsp;もう一度診断する</button>
+  </div>
+
+</div>
+
+<div class="sparks" id="sparks"></div>
+
+<script>
+/* ──────── QUESTIONS ──────── */
+const qs = [
+  {
+    text: "音楽を聴くのはどんな場面が多いですか？",
+    opts: [
+      { i:"🌙", t:"夜、一人でぼんやりしている時",           s:{ cityPop:2, jazz:1 } },
+      { i:"💡", t:"仕事・勉強中のBGMとして",               s:{ electronic:2, cityPop:1 } },
+      { i:"🚶", t:"外出・移動・運動中に",                   s:{ hiphop:2, rock:1 } },
+      { i:"💔", t:"感情を発散したい・誰かに共感したい時",   s:{ rock:2, pop:1 } }
+    ]
+  },
+  {
+    text: "音楽に何を求めますか？",
+    opts: [
+      { i:"🌊", t:"溶けるようなメロディーと心地よい哀愁",  s:{ cityPop:3 } },
+      { i:"🔥", t:"体を揺らしたくなるリズムとグルーヴ感",  s:{ hiphop:2, electronic:1 } },
+      { i:"✍️", t:"心に刺さる歌詞とメッセージ性",          s:{ rock:2, pop:1 } },
+      { i:"🔬", t:"音の実験性・サウンドの知的な深さ",      s:{ jazz:2, electronic:1 } }
+    ]
+  },
+  {
+    text: "好きな世界観・ビジュアルはどれ？",
+    opts: [
+      { i:"🌆", t:"夜の都市・ネオン・レトロフューチャー",  s:{ cityPop:3 } },
+      { i:"🏙️", t:"ストリートカルチャー・グラフィティ",   s:{ hiphop:3 } },
+      { i:"🎸", t:"ライブの熱狂・野外フェスの解放感",      s:{ rock:3 } },
+      { i:"🎷", t:"洗練されたバー・モノクロ・ミニマル",   s:{ jazz:3 } }
+    ]
+  },
+  {
+    text: "自分の性格に近いのはどれ？",
+    opts: [
+      { i:"🪞", t:"内向的で、自分の世界に深く潜るタイプ",  s:{ jazz:2, cityPop:1 } },
+      { i:"🎤", t:"外向的で、みんなと楽しみたいタイプ",    s:{ pop:2, hiphop:1 } },
+      { i:"⚡", t:"信念が強く、流行より自分の道を歩む",    s:{ rock:3 } },
+      { i:"🔭", t:"常に新しいものを探し、変化を楽しむ",    s:{ electronic:3 } }
+    ]
+  },
+  {
+    text: "好みのテンポ・リズムは？",
+    opts: [
+      { i:"🌿", t:"ゆったり・心地よい揺れ",                s:{ jazz:2, cityPop:1 } },
+      { i:"🎯", t:"ノリのいいミドルテンポ・グルーヴ",      s:{ hiphop:2, pop:1 } },
+      { i:"🚀", t:"速くて激しい・アグレッシブ",            s:{ rock:2, electronic:1 } },
+      { i:"🎛️", t:"四つ打ち・ダンスを誘うビート",         s:{ electronic:2, pop:1 } }
+    ]
+  },
+  {
+    text: "好きな「音」の質感はどれ？",
+    opts: [
+      { i:"🎹", t:"アコースティック・生楽器の温かみと余韻", s:{ jazz:2, cityPop:1 } },
+      { i:"🔊", t:"ズシンと体に響く重いベース・低音",       s:{ hiphop:2, electronic:1 } },
+      { i:"🎸", t:"歪んだギター・バンドサウンドの迫力",     s:{ rock:3 } },
+      { i:"🌐", t:"シンセ・打ち込み・電子音の近未来感",    s:{ electronic:2, pop:1 } }
+    ]
+  }
+];
+
+/* ──────── RESULT TYPES ──────── */
+const types = {
+  cityPop: {
+    name: "シティポップ / ローファイ",
+    sub:  "夜と記憶が溶け合うサウンド",
+    emoji: "🌆",
+    grad: "linear-gradient(145deg, #c47000 0%, #e83a6e 50%, #7b3aa6 100%)",
+    desc: "あなたにはシティポップ・ローファイが響くはず。洗練されたコード進行と都会的な哀愁が共鳴するこの音楽は、夜の窓ガラスに映る街の灯りのように懐かしさと新しさが混在しています。聴くほどに染み込んでくる、そんな音楽があなたの感性にフィットします。",
+    artists: ["竹内まりや", "山下達郎", "Awesome City Club", "iri", "Lamp"],
+    firstArtist: "iri",
+    firstSong: "Corner",
+    firstStep: "まずは iri の「Corner」から。夜にヘッドフォンで一人聴くのがベスト。シティポップの空気感がすっと入ってくる一曲です。"
+  },
+  hiphop: {
+    name: "ヒップホップ / R&B",
+    sub:  "言葉とリズムが武器になる音楽",
+    emoji: "🎤",
+    grad: "linear-gradient(145deg, #5a00b0 0%, #c020d0 55%, #ff4ea3 100%)",
+    desc: "あなたにはヒップホップ・R&Bのグルーヴが合っている。言葉がビートに乗り、メッセージが直接届くこのジャンルは、自己表現と共感の音楽です。リズムに乗った瞬間、どこまでも自由になれる感覚があなたを待っています。",
+    artists: ["Awich", "JP THE WAVY", "Frank Ocean", "Kendrick Lamar", "D.O.I."],
+    firstArtist: "Awich",
+    firstSong: "Queendom",
+    firstStep: "まずは Awich の「Queendom」から。日本語でここまでやれるのかと圧倒される一曲。ヒップホップの入口として最強です。"
+  },
+  rock: {
+    name: "ロック / オルタナティブ",
+    sub:  "生きている実感を轟かせる音楽",
+    emoji: "🎸",
+    grad: "linear-gradient(145deg, #c00000 0%, #e85000 50%, #e8a000 100%)",
+    desc: "あなたにはロック・オルタナティブの衝動が響く。歪んだギターと叩きつけるドラム、剥き出しの言葉。かっこよく着飾ることよりも本物であることを選ぶ、その信念を持つあなたにこそ刺さる音楽です。",
+    artists: ["RADWIMPS", "マカロニえんぴつ", "Arctic Monkeys", "Radiohead", "凛として時雨"],
+    firstArtist: "Arctic Monkeys",
+    firstSong: "R U Mine?",
+    firstStep: "まずは Arctic Monkeys の「R U Mine?」から。イントロのギターリフを聴いた瞬間、ロックの魔力にとりつかれます。"
+  },
+  electronic: {
+    name: "エレクトロニック / テクノ",
+    sub:  "未来の音が脳に直接接続される",
+    emoji: "🎛️",
+    grad: "linear-gradient(145deg, #003aaa 0%, #0090e0 50%, #00d4ff 100%)",
+    desc: "あなたにはエレクトロニックミュージックの実験性が刺さる。コードも楽器も関係ない、ゼロから音を設計するこのジャンルは常に進化中です。未知の音響体験を求めるあなたの知的好奇心を、ここでしか満たせません。",
+    artists: ["Daft Punk", "tofubeats", "Cornelius", "Floating Points", "Bicep"],
+    firstArtist: "Daft Punk",
+    firstSong: "Get Lucky",
+    firstStep: "まずは Daft Punk の「Get Lucky」から。エレクトロニックミュージックの完成形がここにある。聴けば体が勝手に動き出します。"
+  },
+  jazz: {
+    name: "ジャズ / ソウル",
+    sub:  "深みと即興が交差する知的な音楽",
+    emoji: "🎷",
+    grad: "linear-gradient(145deg, #7a3800 0%, #c85000 50%, #8050a0 100%)",
+    desc: "あなたにはジャズ・ソウルの奥深さが合っている。楽譜のない会話、即興で生まれる一瞬の閃光。聴くたびに新しい発見がある複雑さと、時代を超えて響く感情の深さ。知的でありながら魂を揺さぶる、最も人間的な音楽です。",
+    artists: ["上原ひろみ", "Miles Davis", "Bill Evans", "Norah Jones", "GoGo Penguin"],
+    firstArtist: "上原ひろみ",
+    firstSong: "Place To Be",
+    firstStep: "まずは上原ひろみの「Place To Be」から。ピアノ一台でここまで世界が広がるのかと感じるはず。ジャズへの扉が一気に開きます。"
+  },
+  pop: {
+    name: "J-POP / ポップ",
+    sub:  "誰かと共有したくなる普遍の音楽",
+    emoji: "🎵",
+    grad: "linear-gradient(145deg, #9000cc 0%, #cc20a0 50%, #4080ff 100%)",
+    desc: "あなたにはポップミュージックの普遍的な魅力が響く。キャッチーなメロディーは偶然生まれない。感情を一番シンプルな言葉と旋律に凝縮させる職人技がポップの本質。誰かと口ずさみたくなる、それが最高の音楽体験です。",
+    artists: ["YOASOBI", "Official髭男dism", "Yorushika", "King Gnu", "Vaundy"],
+    firstArtist: "YOASOBI",
+    firstSong: "夜に駆ける",
+    firstStep: "まずは YOASOBI の「夜に駆ける」から。Jポップの現在地がここにある。一度聴けば頭から離れないメロディーがあなたを迎えます。"
+  }
+};
+
+/* ──────── STATE ──────── */
+let cur = 0;
+let sc = { cityPop:0, hiphop:0, rock:0, electronic:0, jazz:0, pop:0 };
+
+/* ──────── LOGIC ──────── */
+function startQuiz() {
+  hide('start');
+  show('quiz');
+  renderQ();
+}
+
+function renderQ() {
+  const total = qs.length;
+  const pct   = Math.round(((cur + 1) / total) * 100);
+
+  document.getElementById('pLabel').textContent = `Q ${cur + 1} / ${total}`;
+  document.getElementById('pPct').textContent   = `${pct}%`;
+  document.getElementById('pBar').style.width   = pct + '%';
+
+  const card = document.getElementById('qCard');
+  card.classList.remove('fade-up');
+  void card.offsetWidth;
+  card.classList.add('fade-up');
+
+  const q = qs[cur];
+  card.innerHTML = `
+    <div class="q-num">QUESTION ${cur + 1}</div>
+    <div class="q-text">${q.text}</div>
+    <div class="opts">
+      ${q.opts.map((o, i) => `
+        <button class="opt" onclick="pick(${i})">
+          <span class="opt-ic">${o.i}</span>
+          <span>${o.t}</span>
+        </button>`).join('')}
+    </div>`;
+}
+
+function pick(i) {
+  const s = qs[cur].opts[i].s;
+  for (const [k, v] of Object.entries(s)) sc[k] += v;
+  cur++;
+  if (cur < qs.length) { renderQ(); }
+  else { showResult(); }
+}
+
+function showResult() {
+  hide('quiz');
+
+  const top = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
+  const r   = types[top];
+
+  document.getElementById('rCard').innerHTML = `
+    <div class="r-head" style="background:${r.grad}">
+      <div class="eq">
+        ${Array.from({length:9}).map(() => '<div class="eq-bar"></div>').join('')}
+      </div>
+      <div class="r-name">${r.emoji}&nbsp; ${r.name}</div>
+      <div class="r-sub">${r.sub}</div>
+    </div>
+    <div class="r-body">
+      <div class="sec-label">Your Music Type</div>
+      <p class="r-desc">${r.desc}</p>
+
+      <div class="sec-label">Recommended Artists</div>
+      <div class="artist-list">
+        ${r.artists.map(a => `<span class="artist-tag">♪ ${a}</span>`).join('')}
+      </div>
+
+      <div class="sec-label">First Artist to Listen</div>
+      <div class="step-box">
+        <p>${r.firstStep}</p>
+        <span class="first-track">${r.firstArtist} &mdash; ${r.firstSong}</span>
+      </div>
+    </div>`;
+
+  show('result');
+  document.getElementById('result').classList.remove('fade-up');
+  void document.getElementById('result').offsetWidth;
+  document.getElementById('result').classList.add('fade-up');
+
+  fireSparks();
+}
+
+function retryQuiz() {
+  cur = 0;
+  sc  = { cityPop:0, hiphop:0, rock:0, electronic:0, jazz:0, pop:0 };
+  hide('result');
+  show('start');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden');    }
+
+function fireSparks() {
+  const box    = document.getElementById('sparks');
+  box.innerHTML = '';
+  const colors = ['#9b8fff','#00d4ff','#ff4ea3','#ffd700','#ff8c42','#4ecdc4'];
+  for (let i = 0; i < 80; i++) {
+    const el   = document.createElement('div');
+    el.className = 'sp';
+    const size = Math.random() * 7 + 3;
+    el.style.cssText = `
+      left:${Math.random() * 100}vw; top:-16px;
+      width:${size}px; height:${size}px;
+      background:${colors[Math.floor(Math.random() * colors.length)]};
+      border-radius:${Math.random() > .4 ? '50%' : '2px'};
+      animation-duration:${Math.random() * 2.5 + 2}s;
+      animation-delay:${Math.random() * 2}s;
+      box-shadow:0 0 8px currentColor;`;
+    box.appendChild(el);
+  }
+  setTimeout(() => box.innerHTML = '', 6000);
+}
+</script>
+</body>
+</html>
